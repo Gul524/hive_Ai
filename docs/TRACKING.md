@@ -76,7 +76,7 @@ The final phase list comes with Point 12. This is the expected shape, so we can 
 | # | Work item | Status | Depends on |
 |---|---|---|---|
 | M0 | **Settings**: `hive settings` (view, set, test), keyring storage for API keys, runtime reload; new sections for models, awareness, register, sub-agents, privacy | ⬜ | Settings decision |
-| M1 | Provider layer: **Claude CLI provider** (headless, stream-json, session resume, usage-limit detection); Gemini and OpenAI-compatible providers with **tool calling**; runtime connect/disconnect; free fallback | ⬜ | Point 3 |
+| M1 | Provider layer, only two types: **Claude CLI provider** (headless, stream-json, session resume, usage-limit detection) and the existing **OpenAI-compatible provider + tool calling** (covers Gemini, OpenRouter, Groq, DeepSeek); free model pool with automatic fallback; runtime connect/disconnect | ⬜ | Point 3 |
 | M1b | **Hive MCP server**: exposes Hive's tools (register, research, propose_plan, ask_user, spawn_subagent) to the Claude CLI manager | ⬜ | M1, Point 4 |
 | M2 | Router rework: "heavy first" for the manager, "cheap first" for sub-agents | ⬜ | M1 |
 | M3 | Manager loop: conversation, tool calls (`ask_user`, `spawn_subagent`, `research`, `propose_plan`, `save_skill`) | ⬜ | M1, Point 4 |

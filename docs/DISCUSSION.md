@@ -140,6 +140,33 @@ and send light work to free models.
 
 Checked on this PC (2026-11-22): `claude` CLI 2.1.330 supports all the flags above.
 
+**Making it easier and free (proposed 2026-11-22, waiting for confirmation)**
+
+1. **Only two provider types.** Gemini, OpenRouter, Groq, DeepSeek and most others offer an
+   OpenAI-compatible API, and Hive already has `OpenAICompatibleProvider`. Add tool calling to
+   that one class, and it covers every API model. The second type is the `claude` CLI provider.
+   No separate provider per company.
+2. **Free model pool with automatic fallback.** Connect several free keys (Gemini AI Studio,
+   OpenRouter `:free` models, Groq …). When one hits its limit, Hive moves to the next. More
+   free keys mean fewer limit stops.
+3. **Let the Claude CLI run its own agent loop.** With Pro, Hive only provides tools (MCP) and
+   does not need to write the tool-calling loop for the manager. A simple loop is needed only
+   for the API fallback.
+4. **Save requests.** Send light jobs (summaries, classification, register wording) to the
+   cheapest free model; keep prompts short; cache answers (cache already exists).
+5. **Free search.** Use sources that need no paid key, such as public pages and free search
+   options, behind the existing research boundary. Brave stays optional.
+6. **Local model optional.** A small Ollama model (about 3B) can run on this CPU for tiny jobs
+   offline, but it is slow. Not required.
+7. **Smaller first version (MVP).** Manager + memory register + awareness L1/L2 + research
+   first. Coding, LMS and WhatsApp come after the base works.
+
+**Cautions:** free-tier limits change often and must be checked in each provider's dashboard,
+not hard-coded. Free tiers may use the data sent to them to improve their models, so private
+data (WhatsApp, LMS, personal notes) should go only to providers allowed in Settings → Privacy.
+Gemini CLI's free personal login is not relied on: Google announced changes to individual
+access in 2026 that we could not confirm.
+
 Machine facts (checked 2026-11-17): `claude` CLI installed at `~/.local/bin/claude`;
 `codex`, `gemini` and `ollama` are not installed.
 
