@@ -11,3 +11,11 @@ class ConfigurationError(HiveError):
 
 class StateError(HiveError):
     """Persistent state could not be opened or initialized."""
+
+
+class SettingsError(ConfigurationError):
+    """A setting key or value is invalid, or the settings file cannot be updated."""
+
+
+class SecretStoreError(HiveError):
+    """A secret could not be stored, read or deleted. Never contains a secret value."""

@@ -107,3 +107,13 @@ triggers:
   shutdown_command: "systemctl poweroff"
   reboot_command: "systemctl reboot"
   suspend_command: "systemctl suspend"
+
+awareness:
+  daily_brief_time: "08:00"
+  notify_channels: [desktop, chat]
+
+manager:
+  provider_order: [claude_cli, gemini_free]
+
+privacy:
+  allowed_private_providers: [claude_cli]

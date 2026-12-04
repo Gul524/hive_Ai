@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, field_validator
 
 
 class StrictModel(BaseModel):
@@ -27,7 +27,9 @@ class PathConfig(StrictModel):
 
 class LocalModelConfig(StrictModel):
     provider: str = "ollama"
-    base_url: HttpUrl = "http://127.0.0.1:11434"  # type: ignore[assignment]
+    base_url: HttpUrl = Field(
+        default_factory=lambda: TypeAdapter(HttpUrl).validate_python("http://127.0.0.1:11434")
+    )
     model: str = "qwen2.5:7b-instruct-q4_K_M"
 
 
@@ -148,6 +150,54 @@ class TriggerConfig(StrictModel):
     suspend_command: Literal["systemctl suspend"] = "systemctl suspend"
 
 
+NotifyChannel = Literal["desktop", "chat", "voice"]
+ProviderName = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,39}$")]
+
+
+def _reject_duplicates(values: list[str], message: str) -> list[str]:
+    if len(set(values)) != len(values):
+        raise ValueError(message)
+    return values
+
+
+class AwarenessConfig(StrictModel):
+    daily_brief_time: str = Field(default="08:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    notify_channels: list[NotifyChannel] = Field(default_factory=lambda: ["desktop", "chat"])
+
+    @field_validator("daily_brief_time", mode="before")
+    @classmethod
+    def _sexagesimal_int(cls, value: object) -> object:
+        # YAML 1.1 reads an unquoted 10:30 as the integer 630.
+        if isinstance(value, int) and not isinstance(value, bool) and 0 <= value < 1440:
+            return f"{value // 60:02d}:{value % 60:02d}"
+        return value
+
+    @field_validator("notify_channels")
+    @classmethod
+    def _unique_channels(cls, value: list[str]) -> list[str]:
+        return _reject_duplicates(value, "duplicate channel")
+
+
+class ManagerConfig(StrictModel):
+    provider_order: list[ProviderName] = Field(
+        default_factory=lambda: ["claude_cli", "gemini_free"], min_length=1)
+
+    @field_validator("provider_order")
+    @classmethod
+    def _unique_providers(cls, value: list[str]) -> list[str]:
+        return _reject_duplicates(value, "duplicate provider")
+
+
+class PrivacyConfig(StrictModel):
+    allowed_private_providers: list[ProviderName] = Field(
+        default_factory=lambda: ["claude_cli"])
+
+    @field_validator("allowed_private_providers")
+    @classmethod
+    def _unique_providers(cls, value: list[str]) -> list[str]:
+        return _reject_duplicates(value, "duplicate provider")
+
+
 class HiveConfig(StrictModel):
     core: CoreConfig = Field(default_factory=CoreConfig)
     paths: PathConfig = Field(default_factory=PathConfig)
@@ -165,3 +215,6 @@ class HiveConfig(StrictModel):
     timeouts: TimeoutConfig = Field(default_factory=TimeoutConfig)
     memory: MemoryConfig = Field(default_factory=MemoryConfig)
     triggers: TriggerConfig = Field(default_factory=TriggerConfig)
+    awareness: AwarenessConfig = Field(default_factory=AwarenessConfig)
+    manager: ManagerConfig = Field(default_factory=ManagerConfig)
+    privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)

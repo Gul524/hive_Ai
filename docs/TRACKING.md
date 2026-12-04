@@ -3,7 +3,7 @@
 This file shows **what is done, what is in progress, and what is left**. Update it at the end
 of every phase or work session.
 
-Last updated: 2026-11-17 · Branch: `main` · Last commit: `f9556e7` · Tests: **71 passed**
+Last updated: 2026-11-17 · Branch: `main` · Last commit: `f9556e7` · Tests: **112 passed**
 
 Related files: [DISCUSSION.md](DISCUSSION.md) (decisions) · [architecture.md](architecture.md) ·
 [PROJECT_GUIDE.md](PROJECT_GUIDE.md)
@@ -75,7 +75,7 @@ The final phase list comes with Point 12. This is the expected shape, so we can 
 
 | # | Work item | Status | Depends on |
 |---|---|---|---|
-| M0 | **Settings**: `hive settings` (view, set, test), keyring storage for API keys, runtime reload; new sections for models, awareness, register, sub-agents, privacy | ⬜ | Settings decision |
+| M0 | **Settings**: `hive settings` (view, set, test), keyring storage for API keys, runtime reload; new sections for models, awareness, register, sub-agents, privacy | 🟡 | Settings decision. Code and 41 tests done (`hive settings`, keyring/file secrets, awareness/manager/privacy sections); live keyring check pending |
 | M1 | Provider layer, only two types: **Claude CLI provider** (headless, stream-json, session resume, usage-limit detection) and the existing **OpenAI-compatible provider + tool calling** (covers Gemini, OpenRouter, Groq, DeepSeek); free model pool with automatic fallback; runtime connect/disconnect | ⬜ | Point 3 |
 | M1b | **Hive MCP server**: exposes Hive's tools (register, research, propose_plan, ask_user, spawn_subagent) to the Claude CLI manager | ⬜ | M1, Point 4 |
 | M2 | Router rework: "heavy first" for the manager, "cheap first" for sub-agents | ⬜ | M1 |
@@ -116,3 +116,4 @@ The final phase list comes with Point 12. This is the expected shape, so we can 
 | 2026-11-22 | Point 7: memory register decided (Hive's own store for to-dos, reminders, deadlines, plans); work item M10a added |
 | 2026-11-22 | Point 7 closed (notify and brief time via Settings). Settings decision added; work item M0 added |
 | 2026-11-22 | Point 3: hybrid chosen; user has Claude Pro → manager through the `claude` CLI + Hive MCP server (M1b added), free Gemini fallback |
+| 2026-12-05 | M0 implemented: `hive settings` (show/get/set/unset/test, secret set/delete/list-names), keyring + 0600 file fallback, awareness/manager/privacy config sections; 112 tests pass |
