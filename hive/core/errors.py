@@ -52,3 +52,33 @@ class AllProvidersFailed(ProviderError):
         summary = ", ".join(f"{name}={reason}" for name, reason in attempts) or "no providers configured"
         super().__init__("pool", "all_failed", f"No provider could answer: {summary}")
         self.attempts = attempts
+
+
+class RegisterError(HiveError):
+    """A register request is invalid. `code` is a stable machine-readable reason."""
+
+    code = "invalid"
+
+
+class RegisterNotFound(RegisterError):
+    """No register item matches the given id or prefix."""
+
+    code = "not_found"
+
+
+class RegisterAmbiguous(RegisterError):
+    """An id prefix matches more than one register item."""
+
+    code = "ambiguous"
+
+
+class RegisterStateError(RegisterError):
+    """The item's status does not allow this change (e.g. editing a done item)."""
+
+    code = "conflict"
+
+
+class TimeParseError(RegisterError):
+    """A time text could not be read."""
+
+    code = "bad_time"

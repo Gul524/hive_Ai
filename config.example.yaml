@@ -2,6 +2,7 @@ core:
   mode: operator
   language: auto
   local_first: true
+  timezone: null  # IANA name, null = system
 
 paths:
   data_dir: ~/.local/share/hive
@@ -111,6 +112,10 @@ triggers:
 awareness:
   daily_brief_time: "08:00"
   notify_channels: [desktop, chat]
+  snapshot_max_chars: 1200
+
+register:
+  default_snooze_minutes: 60
 
 manager:
   provider_order: [claude_cli, gemini_free]

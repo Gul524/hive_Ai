@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from typing import Annotated, Literal
 
@@ -14,10 +16,26 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def _valid_timezone(value: str | None) -> str | None:
+    if value is None:
+        return None
+    try:
+        ZoneInfo(value)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError("unknown time zone") from exc
+    return value
+
+
 class CoreConfig(StrictModel):
     mode: str = "operator"
     language: str = "auto"
     local_first: bool = True
+    timezone: str | None = None  # IANA name, e.g. "Asia/Karachi"; None = system zone
+
+    @field_validator("timezone")
+    @classmethod
+    def _check_timezone(cls, value: str | None) -> str | None:
+        return _valid_timezone(value)
 
 
 class PathConfig(StrictModel):
@@ -164,6 +182,7 @@ def _reject_duplicates(values: list[str], message: str) -> list[str]:
 class AwarenessConfig(StrictModel):
     daily_brief_time: str = Field(default="08:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     notify_channels: list[NotifyChannel] = Field(default_factory=lambda: ["desktop", "chat"])
+    snapshot_max_chars: int = Field(default=1200, ge=200, le=8000)
 
     @field_validator("daily_brief_time", mode="before")
     @classmethod
@@ -236,6 +255,14 @@ class ProvidersConfig(StrictModel):
     entries: dict[ProviderName, ProviderEntryConfig] = Field(default_factory=_default_provider_entries)
 
 
+class RegisterConfig(StrictModel):
+    default_snooze_minutes: int = Field(default=60, ge=1, le=10080)
+
+
+# 'register' (spec M10a) shadows ABCMeta.register on the model class; harmless, so silence it.
+warnings.filterwarnings("ignore", message='Field name "register" in "HiveConfig"')
+
+
 class HiveConfig(StrictModel):
     core: CoreConfig = Field(default_factory=CoreConfig)
     paths: PathConfig = Field(default_factory=PathConfig)
@@ -254,6 +281,7 @@ class HiveConfig(StrictModel):
     memory: MemoryConfig = Field(default_factory=MemoryConfig)
     triggers: TriggerConfig = Field(default_factory=TriggerConfig)
     awareness: AwarenessConfig = Field(default_factory=AwarenessConfig)
+    register: RegisterConfig = Field(default_factory=RegisterConfig)
     manager: ManagerConfig = Field(default_factory=ManagerConfig)
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
     providers: ProvidersConfig = Field(default_factory=ProvidersConfig)
