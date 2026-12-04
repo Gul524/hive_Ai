@@ -30,3 +30,6 @@ include = ["hive*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+"hive.manager" = ["prompt.md"]

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import time
-from typing import Callable
+from pathlib import Path
+from typing import Callable, Sequence
 
 import httpx
 
@@ -44,12 +45,15 @@ def resolve_model(entry: ProviderEntryConfig) -> str | None:
 def build_provider(name: str, entry: ProviderEntryConfig, *, config: HiveConfig,
                    paths: HivePaths, secret_store: SecretStore,
                    runner: ProcessRunner | None = None,
-                   transport: httpx.AsyncBaseTransport | None = None) -> ChatProvider:
+                   transport: httpx.AsyncBaseTransport | None = None,
+                   mcp_config: Path | None = None,
+                   allowed_tools: Sequence[str] = ()) -> ChatProvider:
     if entry.kind == "claude_cli":
         return ClaudeCliProvider(
             name, command=entry.command, model=entry.model,
             workdir=paths.state_dir / CLAUDE_WORKDIR,
-            timeout=entry.timeout_seconds or DEFAULT_TIMEOUT_SECONDS, runner=runner)
+            timeout=entry.timeout_seconds or DEFAULT_TIMEOUT_SECONDS, runner=runner,
+            mcp_config=mcp_config, allowed_tools=allowed_tools)
     preset = get_preset(entry.preset) if entry.preset else None
     return OpenAICompatibleProvider(
         resolve_base_url(entry), None,
@@ -62,14 +66,17 @@ def build_provider(name: str, entry: ProviderEntryConfig, *, config: HiveConfig,
 def build_pool(config: HiveConfig, paths: HivePaths, *, secret_store: SecretStore,
                runner: ProcessRunner | None = None,
                transport: httpx.AsyncBaseTransport | None = None,
-               clock: Callable[[], float] = time.time) -> ProviderPool:
+               clock: Callable[[], float] = time.time,
+               mcp_config: Path | None = None,
+               allowed_tools: Sequence[str] = ()) -> ProviderPool:
     providers: dict[str, ChatProvider] = {}
     disconnected: list[str] = []
     for name, entry in config.providers.entries.items():
         if entry.enabled:
             providers[name] = build_provider(name, entry, config=config, paths=paths,
                                              secret_store=secret_store, runner=runner,
-                                             transport=transport)
+                                             transport=transport, mcp_config=mcp_config,
+                                             allowed_tools=allowed_tools)
         else:
             disconnected.append(name)
     return ProviderPool(

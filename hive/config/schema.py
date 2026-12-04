@@ -201,11 +201,23 @@ class AwarenessConfig(StrictModel):
 class ManagerConfig(StrictModel):
     provider_order: list[ProviderName] = Field(
         default_factory=lambda: ["claude_cli", "gemini_free"], min_length=1)
+    max_tool_steps: int = Field(default=8, ge=1, le=30)
+    private: bool = True                                  # manager requests are private
+    history_max_turns: int = Field(default=40, ge=6, le=500)
+    history_keep_turns: int = Field(default=12, ge=2, le=100)
+    history_max_chars: int = Field(default=30000, ge=2000, le=400000)
+    max_reply_tokens: int = Field(default=1500, ge=64, le=8192)
 
     @field_validator("provider_order")
     @classmethod
     def _unique_providers(cls, value: list[str]) -> list[str]:
         return _reject_duplicates(value, "duplicate provider")
+
+    @model_validator(mode="after")
+    def _keep_smaller(self) -> "ManagerConfig":
+        if self.history_keep_turns >= self.history_max_turns:
+            raise ValueError("history_keep_turns must be smaller than history_max_turns")
+        return self
 
 
 class PrivacyConfig(StrictModel):
@@ -255,6 +267,19 @@ class ProvidersConfig(StrictModel):
     entries: dict[ProviderName, ProviderEntryConfig] = Field(default_factory=_default_provider_entries)
 
 
+class SubagentsConfig(StrictModel):
+    provider_order: list[ProviderName] = Field(
+        default_factory=lambda: ["gemini_free", "claude_cli"], min_length=1)
+    timeout_seconds: int = Field(default=300, ge=10, le=1800)
+    queue_wait_seconds: int = Field(default=600, ge=0, le=3600)
+    max_pending_jobs: int = Field(default=10, ge=1, le=100)
+
+    @field_validator("provider_order")
+    @classmethod
+    def _unique_providers(cls, value: list[str]) -> list[str]:
+        return _reject_duplicates(value, "duplicate provider")
+
+
 class RegisterConfig(StrictModel):
     default_snooze_minutes: int = Field(default=60, ge=1, le=10080)
 
@@ -285,3 +310,4 @@ class HiveConfig(StrictModel):
     manager: ManagerConfig = Field(default_factory=ManagerConfig)
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
     providers: ProvidersConfig = Field(default_factory=ProvidersConfig)
+    subagents: SubagentsConfig = Field(default_factory=SubagentsConfig)

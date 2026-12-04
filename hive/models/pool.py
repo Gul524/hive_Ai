@@ -135,8 +135,9 @@ class ProviderPool:
         return None
 
     async def chat(self, request: ChatRequest, *, only: str | None = None,
-                   ignore_cooldown: bool = False) -> ChatResult:
-        names = [only] if only else list(self._order)
+                   ignore_cooldown: bool = False,
+                   order: Sequence[str] | None = None) -> ChatResult:
+        names = [only] if only else list(order if order is not None else self._order)
         if request.private and not any(n in self._allowed_private for n in names):
             raise PrivacyBlocked(
                 "pool", "private_blocked",

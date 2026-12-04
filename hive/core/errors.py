@@ -82,3 +82,11 @@ class TimeParseError(RegisterError):
     """A time text could not be read."""
 
     code = "bad_time"
+
+
+class ManagerError(HiveError):
+    """A manager, tool or sub-agent request is invalid or cannot be served. `code` is stable."""
+
+    def __init__(self, message: str, *, code: str = "invalid") -> None:
+        super().__init__(message)
+        self.code = code

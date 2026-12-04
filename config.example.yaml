@@ -119,6 +119,12 @@ register:
 
 manager:
   provider_order: [claude_cli, gemini_free]
+  max_tool_steps: 8
+  private: true            # personal data: only providers in privacy.allowed_private_providers
+  history_max_turns: 40
+  history_keep_turns: 12
+  history_max_chars: 30000
+  max_reply_tokens: 1500
 
 privacy:
   allowed_private_providers: [claude_cli]
@@ -132,3 +138,9 @@ providers:
     gemini_free:
       kind: openai_compatible
       preset: gemini
+
+subagents:
+  provider_order: [gemini_free, claude_cli]   # cheap first
+  timeout_seconds: 300
+  queue_wait_seconds: 600
+  max_pending_jobs: 10

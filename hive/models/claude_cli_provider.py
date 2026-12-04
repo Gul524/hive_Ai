@@ -7,7 +7,7 @@ import os
 import shutil
 import time
 from pathlib import Path
-from typing import Callable, Mapping
+from typing import Callable, Mapping, Sequence
 
 from hive.core.errors import ProviderRequestError, ProviderUnavailable
 from hive.models.chat import ChatProvider, ChatRequest, ChatResult, ProviderStatus
@@ -44,7 +44,8 @@ class ClaudeCliProvider(ChatProvider):
                  runner: ProcessRunner | None = None,
                  environ: Mapping[str, str] | None = None,
                  resolve_command: Callable[[str], str | None] | None = None,
-                 clock: Callable[[], float] = time.time) -> None:
+                 clock: Callable[[], float] = time.time,
+                 mcp_config: Path | None = None, allowed_tools: Sequence[str] = ()) -> None:
         self.name = name
         self.command = command
         self.model = model
@@ -54,6 +55,9 @@ class ClaudeCliProvider(ChatProvider):
         self._environ = environ
         self._resolve_command = resolve_command
         self.clock = clock
+        self.mcp_config = mcp_config
+        self.allowed_tools = tuple(allowed_tools)
+        self.supports_tools = mcp_config is not None     # instance attribute; class default False
 
     def _resolve(self) -> str | None:
         if self._resolve_command is not None:
@@ -74,6 +78,9 @@ class ClaudeCliProvider(ChatProvider):
             "--verbose",                       # ... which the CLI requires --verbose for
             "--tools", "",                     # no built-in tools; Hive acts through its own (M1b)
             "--strict-mcp-config",             # without --mcp-config: no MCP servers at all
+            *(["--mcp-config", str(self.mcp_config)] if self.mcp_config is not None else []),
+            *(["--allowedTools", ",".join(self.allowed_tools)]
+              if self.mcp_config is not None and self.allowed_tools else []),
             "--disable-slash-commands",        # no skills
             "--permission-prompts", "none",    # anything that would prompt is denied
             *(["--model", model] if model else []),
@@ -83,7 +90,7 @@ class ClaudeCliProvider(ChatProvider):
 
     async def chat(self, request: ChatRequest) -> ChatResult:
         name = self.name
-        if request.tools:
+        if request.tools and self.mcp_config is None:
             raise ProviderRequestError(name, "tools_unsupported",
                                        "Claude CLI provider has no tool calling in M1")
         executable = self._resolve()

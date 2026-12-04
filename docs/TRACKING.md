@@ -3,7 +3,7 @@
 This file shows **what is done, what is in progress, and what is left**. Update it at the end
 of every phase or work session.
 
-Last updated: 2026-11-17 · Branch: `main` · Last commit: `f9556e7` · Tests: **271 passed**
+Last updated: 2026-11-17 · Branch: `main` · Last commit: `f9556e7` · Tests: **368 passed**
 
 Related files: [DISCUSSION.md](DISCUSSION.md) (decisions) · [architecture.md](architecture.md) ·
 [PROJECT_GUIDE.md](PROJECT_GUIDE.md)
@@ -77,10 +77,10 @@ The final phase list comes with Point 12. This is the expected shape, so we can 
 |---|---|---|---|
 | M0 | **Settings**: `hive settings` (view, set, test), keyring storage for API keys, runtime reload; new sections for models, awareness, register, sub-agents, privacy | 🟡 | Settings decision. Code and 41 tests done (`hive settings`, keyring/file secrets, awareness/manager/privacy sections); live keyring check pending |
 | M1 | Provider layer, only two types: **Claude CLI provider** (headless, stream-json, session resume, usage-limit detection) and the existing **OpenAI-compatible provider + tool calling** (covers Gemini, OpenRouter, Groq, DeepSeek); free model pool with automatic fallback; runtime connect/disconnect | 🟡 code done (192 tests); live `hive models test` pending | Point 3 |
-| M1b | **Hive MCP server**: exposes Hive's tools (register, research, propose_plan, ask_user, spawn_subagent) to the Claude CLI manager | ⬜ | M1, Point 4 |
+| M1b | **Hive MCP server**: exposes Hive's tools (register, research, propose_plan, ask_user, spawn_subagent) to the Claude CLI manager | 🟡 code done (368 tests): hand-written stdio MCP server (`hive mcp-serve`), config for the Claude CLI; live check pending | M1, Point 4 |
 | M2 | Router rework: "heavy first" for the manager, "cheap first" for sub-agents | ⬜ | M1 |
-| M3 | Manager loop: conversation, tool calls (`ask_user`, `spawn_subagent`, `research`, `propose_plan`, `save_skill`) | ⬜ | M1, Point 4 |
-| M4 | Sub-agent runtime: wire `Scheduler` + `LockStore`, run agents in parallel, return results | ⬜ | M3, Point 5 |
+| M3 | Manager loop: conversation, tool calls (`ask_user`, `spawn_subagent`, `research`, `propose_plan`, `save_skill`) | 🟡 code done (368 tests): `hive manager chat/ask/reset/jobs`, 14 tools, conversation memory; live check pending (`research`/`save_skill` tools out of scope) | M1, Point 4 |
+| M4 | Sub-agent runtime: wire `Scheduler` + `LockStore`, run agents in parallel, return results | ⚠️ minimal runtime (M3 spec): job store, worker process, `Scheduler` + `LockStore` slots, LLM-only sub-agents; real research/coding agents pending (M6, M7) | M3, Point 5 |
 | M5 | Conversation memory and notes | ⬜ | Point 6 |
 | M6 | Research sub-agent (live search, citations) | ⬜ | Point 9 |
 | M7 | Coding sub-agent (CLI agents in a sandboxed project folder) | ⬜ | Point 10 |
@@ -119,3 +119,4 @@ The final phase list comes with Point 12. This is the expected shape, so we can 
 | 2026-12-05 | M0 implemented: `hive settings` (show/get/set/unset/test, secret set/delete/list-names), keyring + 0600 file fallback, awareness/manager/privacy config sections; 112 tests pass |
 | 2026-12-05 | M1 provider layer: Claude CLI + OpenAI-compatible with tools, pool with fallback/cooldown/privacy gate, `hive models` CLI (192 tests) |
 | 2026-12-05 | M10a + M11: memory register (`hive register`, store, service, manager tool functions) and awareness L1 situation snapshot (271 tests) |
+| 2026-12-05 | M3 + M1b + minimal M4: manager loop, Hive MCP server, tool registry, conversation store, sub-agent jobs and runtime (368 tests) |
