@@ -117,3 +117,13 @@ manager:
 
 privacy:
   allowed_private_providers: [claude_cli]
+
+providers:
+  rate_limit_cooldown_seconds: 60
+  usage_limit_cooldown_seconds: 3600
+  entries:
+    claude_cli:
+      kind: claude_cli
+    gemini_free:
+      kind: openai_compatible
+      preset: gemini

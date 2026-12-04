@@ -28,6 +28,7 @@ from hive.gui.executor import execute_gui_plan
 from hive.cli.render import approval_panel, approval_table, task_panel
 from hive.cli.memory import install_parsers as install_memory_parsers, handle as handle_memory
 from hive.cli.settings import install_parsers as install_settings_parsers, handle as handle_settings
+from hive.cli.models import install_parsers as install_models_parsers, handle as handle_models
 from hive.config import load_config
 from hive.config.schema import PathConfig
 from hive.core.approvals import ApprovalStore
@@ -272,6 +273,7 @@ def _parser() -> argparse.ArgumentParser:
     config_commands.add_parser("edit")
     install_memory_parsers(commands)
     install_settings_parsers(commands)
+    install_models_parsers(commands)
     return parser
 
 
@@ -288,6 +290,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return handle_settings(args, base_paths, console)
         config = load_config(paths=base_paths)
         paths = _configured_paths(base_paths, config.paths)
+        if args.command == "models":
+            return handle_models(args, config, base_paths, paths, console)
         if args.command in {"skills", "entities", "triggers", "improvements"}:
             return handle_memory(args, config, paths, console)
         if args.command == "config-check":

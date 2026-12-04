@@ -6,7 +6,8 @@ from pathlib import Path
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, field_validator
+from pydantic import (BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, field_validator,
+                      model_validator)
 
 
 class StrictModel(BaseModel):
@@ -198,6 +199,43 @@ class PrivacyConfig(StrictModel):
         return _reject_duplicates(value, "duplicate provider")
 
 
+ProviderKind = Literal["claude_cli", "openai_compatible"]
+PresetName = Literal["gemini", "openrouter", "groq", "deepseek"]
+SecretName = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_.-]{0,63}$")]
+
+
+class ProviderEntryConfig(StrictModel):
+    kind: ProviderKind
+    enabled: bool = True
+    preset: PresetName | None = None
+    base_url: HttpUrl | None = None
+    model: str | None = Field(default=None, min_length=1, max_length=200)
+    api_key_secret: SecretName | None = None
+    timeout_seconds: int | None = Field(default=None, gt=0, le=1800)
+    command: str = Field(default="claude", pattern=r"^[A-Za-z0-9_./-]+$")
+
+    @model_validator(mode="after")
+    def _check_kind(self) -> "ProviderEntryConfig":
+        if self.kind == "claude_cli" and (
+                self.preset is not None or self.base_url is not None
+                or self.api_key_secret is not None):
+            raise ValueError("claude_cli does not use preset, base_url or api_key_secret")
+        if self.kind == "openai_compatible" and self.preset is None and self.base_url is None:
+            raise ValueError("openai_compatible needs preset or base_url")
+        return self
+
+
+def _default_provider_entries() -> dict[str, ProviderEntryConfig]:
+    return {"claude_cli": ProviderEntryConfig(kind="claude_cli"),
+            "gemini_free": ProviderEntryConfig(kind="openai_compatible", preset="gemini")}
+
+
+class ProvidersConfig(StrictModel):
+    rate_limit_cooldown_seconds: int = Field(default=60, ge=1, le=86400)
+    usage_limit_cooldown_seconds: int = Field(default=3600, ge=1, le=86400)
+    entries: dict[ProviderName, ProviderEntryConfig] = Field(default_factory=_default_provider_entries)
+
+
 class HiveConfig(StrictModel):
     core: CoreConfig = Field(default_factory=CoreConfig)
     paths: PathConfig = Field(default_factory=PathConfig)
@@ -218,3 +256,4 @@ class HiveConfig(StrictModel):
     awareness: AwarenessConfig = Field(default_factory=AwarenessConfig)
     manager: ManagerConfig = Field(default_factory=ManagerConfig)
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
+    providers: ProvidersConfig = Field(default_factory=ProvidersConfig)
