@@ -13,6 +13,7 @@ from rich.console import Console
 from rich.table import Table
 
 from hive.config.schema import HiveConfig
+from hive.daemon.status import daemon_doctor_row
 from hive.paths import HivePaths
 
 
@@ -75,6 +76,7 @@ def diagnostics(config: HiveConfig, paths: HivePaths) -> list[tuple[str, str, st
                        config.models.local.model))
     except (httpx.HTTPError, ValueError, KeyError):
         checks.append(("Ollama API", "WARN", "unreachable"))
+    checks.append(daemon_doctor_row(config, paths))
     free_bytes = shutil.disk_usage(paths.data_dir if paths.data_dir.exists() else Path.home()).free
     checks.append(("Disk free", "OK" if free_bytes > 100_000_000 else "WARN", f"{free_bytes // 1_000_000} MB"))
     return checks

@@ -13,6 +13,7 @@ from rich.console import Console
 from hive.agents.runtime import SubagentRuntime
 from hive.config.schema import HiveConfig
 from hive.core.errors import HiveError, ManagerError
+from hive.daemon.inbox import InboxStore, render_inbox_digest
 from hive.manager.factory import (build_dispatcher, build_manager, build_subagent_runtime,
                                   build_tool_context)
 from hive.manager.loop import Manager
@@ -41,9 +42,21 @@ def install_parsers(commands: argparse._SubParsersAction) -> None:
     commands.add_parser("mcp-serve", help="Serve Hive tools to the Claude CLI over MCP stdio")
 
 
-async def run_repl(manager: Manager, console: Console, input_fn: Callable[[str], str]) -> int:
+async def run_repl(manager: Manager, console: Console, input_fn: Callable[[str], str],
+                   inbox: InboxStore | None = None) -> int:
     console.print("Hive manager. Type /exit to leave, /reset to forget this conversation.")
+    seen: set[str] = set()
     while True:
+        if inbox is not None:
+            try:
+                fresh = [m for m in inbox.list(unread_only=True, limit=5)
+                         if m.message_id not in seen]
+                if fresh:
+                    console.print(render_inbox_digest(fresh, total=inbox.unread_count()),
+                                  markup=False, highlight=False)
+                    seen.update(m.message_id for m in fresh)
+            except HiveError:
+                pass
         try:
             line = await asyncio.to_thread(input_fn, "You> ")
         except (EOFError, KeyboardInterrupt):
@@ -69,7 +82,8 @@ def handle(args: argparse.Namespace, config: HiveConfig, base_paths: HivePaths,
            paths: HivePaths, console: Console, *, manager: Manager | None = None,
            runtime: SubagentRuntime | None = None,
            input_fn: Callable[[str], str] | None = None,
-           stdin: TextIO | None = None, stdout: TextIO | None = None) -> int:
+           stdin: TextIO | None = None, stdout: TextIO | None = None,
+           inbox: InboxStore | None = None) -> int:
     if args.command == "mcp-serve":
         ctx = build_tool_context(config, base_paths, paths)
         return serve(stdin or sys.stdin, stdout or sys.stdout,
@@ -98,9 +112,18 @@ def handle(args: argparse.Namespace, config: HiveConfig, base_paths: HivePaths,
                           highlight=False, soft_wrap=True)
         else:
             console.print(reply.text, markup=False, highlight=False)
+            try:
+                store = inbox or InboxStore(paths.database_file)
+                unread = store.list(unread_only=True, limit=5)
+                if unread:
+                    console.print("\n" + render_inbox_digest(unread, total=store.unread_count()),
+                                  markup=False, highlight=False)
+            except HiveError:
+                pass
         return 0
     if command == "chat":
-        return asyncio.run(run_repl(manager, console, input_fn or console.input))
+        return asyncio.run(run_repl(manager, console, input_fn or console.input,
+                                    inbox or InboxStore(paths.database_file)))
     count = manager.reset()
     console.print(f"Conversation '{manager.conversation}' reset ({count} turns removed).",
                   markup=False, highlight=False)

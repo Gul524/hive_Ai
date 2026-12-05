@@ -31,6 +31,7 @@ from hive.cli.settings import install_parsers as install_settings_parsers, handl
 from hive.cli.models import install_parsers as install_models_parsers, handle as handle_models
 from hive.cli.register import install_parsers as install_register_parsers, handle as handle_register
 from hive.cli.manager import install_parsers as install_manager_parsers, handle as handle_manager
+from hive.cli.daemon import install_parsers as install_daemon_parsers, handle as handle_daemon
 from hive.config import load_config
 from hive.config.schema import PathConfig
 from hive.core.approvals import ApprovalStore
@@ -278,6 +279,7 @@ def _parser() -> argparse.ArgumentParser:
     install_models_parsers(commands)
     install_register_parsers(commands)
     install_manager_parsers(commands)
+    install_daemon_parsers(commands)
     return parser
 
 
@@ -300,6 +302,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return handle_register(args, config, paths, console)
         if args.command in {"manager", "mcp-serve"}:
             return handle_manager(args, config, base_paths, paths, console)
+        if args.command in {"daemon", "inbox"}:
+            return handle_daemon(args, config, base_paths, paths, console)
         if args.command in {"skills", "entities", "triggers", "improvements"}:
             return handle_memory(args, config, paths, console)
         if args.command == "config-check":

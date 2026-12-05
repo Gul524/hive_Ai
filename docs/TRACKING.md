@@ -3,7 +3,7 @@
 This file shows **what is done, what is in progress, and what is left**. Update it at the end
 of every phase or work session.
 
-Last updated: 2026-11-17 · Branch: `main` · Last commit: `f9556e7` · Tests: **368 passed**
+Last updated: 2026-11-17 · Branch: `main` · Last commit: `f9556e7` · Tests: **440 passed**
 
 Related files: [DISCUSSION.md](DISCUSSION.md) (decisions) · [architecture.md](architecture.md) ·
 [PROJECT_GUIDE.md](PROJECT_GUIDE.md)
@@ -89,7 +89,7 @@ The final phase list comes with Point 12. This is the expected shape, so we can 
 | M10 | Documents and files sub-agent | ⬜ | |
 | M10a | **Memory register**: SQLite store for todo, reminder, deadline, plan, goal and note items; CLI and manager tools to add, list, update and complete them | 🟡 code done (271 tests): `hive register`, store, service, manager tool functions; live use pending | Point 7 |
 | M11 | Awareness L1: situation snapshot (date, day, today's and overdue register items, running agents, PC state) in every manager prompt | 🟡 code done (271 tests): `build_situation_snapshot`/`render_snapshot`, `hive register today`; PC state and manager prompt wiring pending (M11b, M3) | M3, M10a |
-| M12 | Awareness L2: background daemon, reminders from the register, daily brief, notifications | ⬜ | M10a, Point 7 |
+| M12 | Awareness L2: background daemon, reminders from the register, daily brief, notifications | 🟡 code done (440 tests): `hive daemon run/status/install/uninstall`, `hive inbox`, systemd user unit; live check pending | M10a, Point 7 |
 | M13 | Awareness L3: daily opportunity finder from user goals | ⬜ | M6, Point 7 |
 | M14 | Voice, GUI, remote access | ⬜ | Last priority |
 
@@ -120,3 +120,4 @@ The final phase list comes with Point 12. This is the expected shape, so we can 
 | 2026-12-05 | M1 provider layer: Claude CLI + OpenAI-compatible with tools, pool with fallback/cooldown/privacy gate, `hive models` CLI (192 tests) |
 | 2026-12-05 | M10a + M11: memory register (`hive register`, store, service, manager tool functions) and awareness L1 situation snapshot (271 tests) |
 | 2026-12-05 | M3 + M1b + minimal M4: manager loop, Hive MCP server, tool registry, conversation store, sub-agent jobs and runtime (368 tests) |
+| 2026-12-05 | M12: awareness L2 daemon (`hive daemon`, `hive inbox`, reminders, daily brief, approval nag, systemd user unit) (440 tests) |

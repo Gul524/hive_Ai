@@ -179,9 +179,16 @@ def _reject_duplicates(values: list[str], message: str) -> list[str]:
     return values
 
 
+_QUIET = r"^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$"
+
+
 class AwarenessConfig(StrictModel):
     daily_brief_time: str = Field(default="08:00", pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    daily_brief_enabled: bool = True
+    brief_use_model: bool = True          # word the brief with a connected model, else plain text
     notify_channels: list[NotifyChannel] = Field(default_factory=lambda: ["desktop", "chat"])
+    quiet_hours: str | None = Field(default=None, pattern=_QUIET)   # "22:30-07:00", may wrap midnight
+    approval_nag_minutes: int = Field(default=60, ge=0, le=1440)    # 0 = off
     snapshot_max_chars: int = Field(default=1200, ge=200, le=8000)
 
     @field_validator("daily_brief_time", mode="before")
@@ -196,6 +203,13 @@ class AwarenessConfig(StrictModel):
     @classmethod
     def _unique_channels(cls, value: list[str]) -> list[str]:
         return _reject_duplicates(value, "duplicate channel")
+
+    @field_validator("quiet_hours")
+    @classmethod
+    def _quiet_not_empty(cls, value: str | None) -> str | None:
+        if value is not None and value[:5] == value[6:]:
+            raise ValueError("quiet_hours start and end must differ")
+        return value
 
 
 class ManagerConfig(StrictModel):
@@ -284,6 +298,15 @@ class RegisterConfig(StrictModel):
     default_snooze_minutes: int = Field(default=60, ge=1, le=10080)
 
 
+class DaemonConfig(StrictModel):
+    tick_seconds: int = Field(default=30, ge=5, le=300)
+    restart_seconds: int = Field(default=10, ge=1, le=600)        # RestartSec= in the unit
+    backoff_max_seconds: int = Field(default=900, ge=30, le=3600)
+    cleanup_minutes: int = Field(default=10, ge=1, le=1440)
+    model_timeout_seconds: int = Field(default=90, ge=10, le=600)
+    max_reminders_per_tick: int = Field(default=20, ge=1, le=200)
+
+
 # 'register' (spec M10a) shadows ABCMeta.register on the model class; harmless, so silence it.
 warnings.filterwarnings("ignore", message='Field name "register" in "HiveConfig"')
 
@@ -307,6 +330,7 @@ class HiveConfig(StrictModel):
     triggers: TriggerConfig = Field(default_factory=TriggerConfig)
     awareness: AwarenessConfig = Field(default_factory=AwarenessConfig)
     register: RegisterConfig = Field(default_factory=RegisterConfig)
+    daemon: DaemonConfig = Field(default_factory=DaemonConfig)
     manager: ManagerConfig = Field(default_factory=ManagerConfig)
     privacy: PrivacyConfig = Field(default_factory=PrivacyConfig)
     providers: ProvidersConfig = Field(default_factory=ProvidersConfig)

@@ -111,11 +111,23 @@ triggers:
 
 awareness:
   daily_brief_time: "08:00"
+  daily_brief_enabled: true
+  brief_use_model: true        # Roman Urdu wording by a connected model; plain text otherwise
   notify_channels: [desktop, chat]
+  quiet_hours: null            # e.g. "22:30-07:00": no desktop pop-ups (inbox still gets them)
+  approval_nag_minutes: 60     # 0 = never nag about waiting approvals
   snapshot_max_chars: 1200
 
 register:
   default_snooze_minutes: 60
+
+daemon:
+  tick_seconds: 30
+  restart_seconds: 10
+  backoff_max_seconds: 900
+  cleanup_minutes: 10
+  model_timeout_seconds: 90
+  max_reminders_per_tick: 20
 
 manager:
   provider_order: [claude_cli, gemini_free]

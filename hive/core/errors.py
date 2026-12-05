@@ -90,3 +90,11 @@ class ManagerError(HiveError):
     def __init__(self, message: str, *, code: str = "invalid") -> None:
         super().__init__(message)
         self.code = code
+
+
+class DaemonError(HiveError):
+    """A daemon, inbox or unit-file request failed. `code` is stable."""
+
+    def __init__(self, message: str, *, code: str = "invalid") -> None:
+        super().__init__(message)
+        self.code = code
