@@ -141,6 +141,10 @@ class VoiceConfig(StrictModel):
     tts_voice_en: Path | None = None
     tts_voice_ur: Path | None = None
     record_seconds: int = Field(default=8, ge=1, le=60)
+    silence_seconds: float = Field(default=1.0, ge=0.3, le=5.0)
+    max_utterance_seconds: int = Field(default=30, ge=5, le=120)
+    speak_replies: bool = True
+    max_spoken_chars: int = Field(default=500, ge=100, le=3000)
 
 
 class TimeoutConfig(StrictModel):

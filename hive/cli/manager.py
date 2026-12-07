@@ -35,6 +35,9 @@ def install_parsers(commands: argparse._SubParsersAction) -> None:
     ask.add_argument("--json", action="store_true")
     reset = sub.add_parser("reset", help="Forget a conversation")
     reset.add_argument("--conversation", default=DEFAULT_CONVERSATION)
+    voice = sub.add_parser("voice", help="Hands-free voice conversation (speak, Hive answers aloud)")
+    voice.add_argument("--conversation", default=DEFAULT_CONVERSATION)
+    voice.add_argument("--no-speak", action="store_true", help="Show replies as text only")
     jobs = sub.add_parser("jobs", help="List sub-agent jobs")
     jobs.add_argument("--limit", type=int, default=20)
     run_job = sub.add_parser("run-job", help="Internal: run one queued sub-agent job")
@@ -78,6 +81,42 @@ async def run_repl(manager: Manager, console: Console, input_fn: Callable[[str],
         console.print("Hive> " + reply.text, markup=False, highlight=False)
 
 
+async def run_voice(manager: Manager, config: HiveConfig, paths: HivePaths,
+                    console: Console, *, speak: bool = True) -> int:
+    from hive.cli.voice import play_wav
+    from hive.voice.pipeline import VoicePipeline
+    from hive.voice.session import VoiceSession
+    from hive.voice.tts import EspeakTTS, PiperTTS
+    from hive.voice.vad import record_utterance
+
+    voice = config.voice
+    if not voice.enabled:
+        raise ManagerError("Voice is disabled: run `hive settings set voice.enabled true`")
+    piper_ready = all(v is not None and v.is_file()
+                      for v in (voice.tts_voice_en, voice.tts_voice_ur))
+    tts = None if piper_ready else EspeakTTS()
+    if tts is not None:
+        console.print("Piper voices not configured; using espeak-ng.", markup=False)
+    pipeline = VoicePipeline(config, tts=tts)
+
+    async def record() -> bytes | None:
+        return await record_utterance(silence_seconds=voice.silence_seconds,
+                                      max_seconds=voice.max_utterance_seconds)
+
+    session = VoiceSession(
+        manager=manager, pipeline=pipeline, record=record, play=play_wav,
+        out_dir=paths.state_dir / "voice",
+        say=lambda line: console.print(line, markup=False, highlight=False),
+        speak_replies=speak and voice.speak_replies, max_spoken_chars=voice.max_spoken_chars)
+    try:
+        await session.run()
+    except (KeyboardInterrupt, asyncio.CancelledError):
+        pass
+    except (RuntimeError, FileNotFoundError, ValueError) as exc:
+        raise ManagerError(f"Voice error: {exc}") from exc
+    return 0
+
+
 def handle(args: argparse.Namespace, config: HiveConfig, base_paths: HivePaths,
            paths: HivePaths, console: Console, *, manager: Manager | None = None,
            runtime: SubagentRuntime | None = None,
@@ -105,6 +144,9 @@ def handle(args: argparse.Namespace, config: HiveConfig, base_paths: HivePaths,
         return 0 if job is None or job.status == "done" else 1
     manager = manager or build_manager(config, base_paths, paths,
                                        conversation=args.conversation)
+    if command == "voice":
+        return asyncio.run(run_voice(manager, config, paths, console,
+                                     speak=not args.no_speak))
     if command == "ask":
         reply = asyncio.run(manager.ask(args.text))
         if args.json:

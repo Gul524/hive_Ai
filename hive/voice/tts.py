@@ -47,3 +47,29 @@ class PiperTTS(TextToSpeech):
             if process.returncode or not audio.startswith(b"RIFF"):
                 raise RuntimeError(f"Piper synthesis failed: {stderr.decode(errors='replace')[:400]}")
             return audio
+
+
+class EspeakTTS(TextToSpeech):
+    """Fallback voice when no Piper model is configured (robotic but always available)."""
+
+    def __init__(self, *, binary: str = "espeak-ng", timeout_seconds: int = 30):
+        self.binary = binary
+        self.timeout_seconds = timeout_seconds
+
+    async def synthesize(self, text: str, *, language: str) -> bytes:
+        if not text.strip() or len(text) > 5000:
+            raise ValueError("TTS text must contain 1 to 5000 characters")
+        voice = "ur" if language == LanguageCode.UR_ROMAN else "en-us"
+        process = await asyncio.create_subprocess_exec(
+            self.binary, "-v", voice, "--stdout", "--", text,
+            stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE, start_new_session=True)
+        try:
+            audio, stderr = await asyncio.wait_for(process.communicate(), self.timeout_seconds)
+        except (asyncio.TimeoutError, asyncio.CancelledError):
+            process.kill()
+            await process.communicate()
+            raise
+        if process.returncode or not audio.startswith(b"RIFF"):
+            raise RuntimeError(f"espeak-ng failed: {stderr.decode(errors='replace')[:300]}")
+        return audio
