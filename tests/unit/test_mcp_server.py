@@ -148,7 +148,7 @@ def test_tools_list_matches_registry(tmp_path: Path) -> None:
     out = rpc(make_server(tmp_path), req(2, "tools/list"))
     tools = out["result"]["tools"]
     specs = build_registry().specs()
-    assert [t["name"] for t in tools] == [s.name for s in specs] and len(tools) == 14
+    assert [t["name"] for t in tools] == [s.name for s in specs] and len(tools) == 15
     assert all(t["inputSchema"] == s.parameters for t, s in zip(tools, specs))
 
 
@@ -270,4 +270,4 @@ def test_mcp_serve_subprocess_handshake(tmp_path: Path) -> None:
     assert len(out) == 2
     first, second = json.loads(out[0]), json.loads(out[1])
     assert (first["id"], second["id"]) == (1, 2)
-    assert len(second["result"]["tools"]) == 14
+    assert len(second["result"]["tools"]) == 15

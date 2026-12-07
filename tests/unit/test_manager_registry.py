@@ -1,4 +1,4 @@
-"""Tests for the tool registry, schemas and the 14 manager tools."""
+"""Tests for the tool registry, schemas and the 15 manager tools."""
 
 from __future__ import annotations
 
@@ -113,7 +113,7 @@ def make_manager(tmp_path: Path, pool: ProviderPool, *,
                    config=config, system_prompt="SYSTEM")
 
 
-EXPECTED_NAMES = ["get_snapshot", "register_add", "register_list", "register_get",
+EXPECTED_NAMES = ["get_snapshot", "project_overview", "register_add", "register_list", "register_get",
                   "register_update", "register_complete", "register_snooze", "register_cancel",
                   "register_due", "remember_note", "ask_user", "propose_plan",
                   "spawn_subagent", "get_subagent_result"]

@@ -185,7 +185,7 @@ def test_write_mcp_config_content_and_mode(tmp_path: Path) -> None:
 
 def test_mcp_tool_names_prefix() -> None:
     names = mcp_tool_names(build_registry())
-    assert names[0] == "mcp__hive__get_snapshot" and len(names) == 14
+    assert names[0] == "mcp__hive__get_snapshot" and len(names) == 15
 
 
 def test_claude_argv_with_mcp_config(tmp_path: Path) -> None:

@@ -130,7 +130,7 @@ def test_plain_reply_sends_context_and_persists(tmp_path: Path) -> None:
     mgr = make_manager(tmp_path, make_pool(provider))
     out = run(mgr.ask("mujhe batao aaj kya hai"))
     request = provider.requests[0]
-    assert len(request.tools) == 14 and request.private is True and request.session_id is None
+    assert len(request.tools) == 15 and request.private is True and request.session_id is None
     last = request.messages[-1].content
     assert last.startswith("[Hive context") and SNAP in last
     assert "Reply language: Roman Urdu" in last

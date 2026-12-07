@@ -1,4 +1,4 @@
-"""The 14 manager tools: argument models, handlers and `build_registry()`."""
+"""The 15 manager tools: argument models, handlers and `build_registry()`."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import Field
 
+from hive.manager.overview import project_overview
 from hive.manager.plans import ProposePlanArgs, propose_plan
 from hive.manager.registry import ToolArgs, ToolContext, ToolDef, ToolRegistry, ToolResult, fail
 from hive.register.tools import (register_add, register_cancel, register_complete,
@@ -132,6 +133,11 @@ def build_registry() -> ToolRegistry:
                 "Get the current situation: local date, time, weekday, overdue and today's "
                 "register items, open goals, and counts of running work. Read-only.",
                 NoArgs, _get_snapshot),
+        ToolDef("project_overview",
+                "Get the status of the Hive project itself: the goal, which parts are done, in "
+                "progress or not started, and what comes next. Use it when the user asks for an "
+                "overview or progress of the project. Read-only.",
+                NoArgs, lambda ctx, a: project_overview()),
         ToolDef("register_add",
                 "Add an item to the user's register: todo, reminder, deadline, plan, goal or "
                 "note. Times: ISO like 2026-12-24 17:00, or +30m, +2h, +1d, today, tomorrow "
